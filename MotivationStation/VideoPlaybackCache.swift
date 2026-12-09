@@ -9,7 +9,7 @@ final class VideoPlaybackCache {
     @ObservationIgnored private var activeClip: VideoClip?
     @ObservationIgnored private let loadItem: @MainActor (VideoClip) async throws -> AVPlayerItem
 
-    init(loadItem: @escaping @MainActor (VideoClip) async throws -> AVPlayerItem = FolderLibrary.playerItem) {
+    init(loadItem: @escaping @MainActor (VideoClip) async throws -> AVPlayerItem = VideoLibrary.playerItem) {
         self.loadItem = loadItem
     }
 

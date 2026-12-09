@@ -7,18 +7,18 @@ struct StationView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("lastPlayedClipID") private var lastPlayedClipID = ""
     @AppStorage("lastBackgroundedAt") private var lastBackgroundedAt: Double = 0
-    @State private var folder: VideoFolder?
+    @State private var selection: LibrarySelection?
     @State private var clips: [VideoClip] = []
     @State private var feedSession = UUID()
-    @State private var showsPicker = false
+    @State private var showsSettings = false
 
     var body: some View {
         VStack(spacing: 0) {
-            if folder != nil, !clips.isEmpty {
+            if selection != nil, !clips.isEmpty {
                 VideoFeed(
                     clips: clips,
-                    suspended: scenePhase != .active || showsPicker,
-                    openSettings: { showsPicker = true },
+                    suspended: scenePhase != .active || showsSettings,
+                    openSettings: { showsSettings = true },
                     nearEnd: { clips = FeedOrder.extended(clips, views: ClipViews.all) }
                 )
                 .id(feedSession)
@@ -38,10 +38,9 @@ struct StationView: View {
                 break
             }
         }
-        .fileImporter(isPresented: $showsPicker, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result, (try? FolderLibrary.choose(url)) != nil {
-                refreshLibrary(freshStart: true)
-            }
+        .sheet(isPresented: $showsSettings) {
+            SourceSettingsView { refreshLibrary(freshStart: true) }
+                .preferredColorScheme(.dark)
         }
     }
 
@@ -60,7 +59,7 @@ struct StationView: View {
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Choose Folder") { showsPicker = true }
+                    Button("Choose Videos") { showsSettings = true }
                         .buttonStyle(.borderedProminent)
                         .tint(.stationAccent)
                         .foregroundStyle(.black)
@@ -83,31 +82,38 @@ struct StationView: View {
     }
 
     private var setupTitle: String {
-        if let folder { return "\(folder.name) is empty" }
-        if FolderLibrary.hasFolder { return "Folder unavailable" }
+        if let selection { return "\(selection.name) is empty" }
+        if VideoLibrary.isConfigured(VideoLibrary.source) {
+            return VideoLibrary.source == .album ? "Album unavailable" : "Folder unavailable"
+        }
         return "DudeMaxxing"
     }
 
     private var setupMessage: String {
-        if let folder { return "Add videos to \(folder.name) in Files, then pull down to refresh." }
-        if FolderLibrary.hasFolder { return "Choose your videos folder again to get your feed back." }
-        return "Choose a folder in Files with your videos. iCloud Drive works."
+        if let selection {
+            let app = selection.source == .album ? "Photos" : "Files"
+            return "Add videos to \(selection.name) in \(app), then pull down to refresh."
+        }
+        if VideoLibrary.isConfigured(VideoLibrary.source) {
+            return "Choose your videos again to get your feed back."
+        }
+        return "Pick a Photos album or a Files folder with your videos. iCloud Drive works."
     }
 
     private func refreshLibrary(freshStart: Bool) {
-        guard let newFolder = FolderLibrary.folder() else {
-            folder = nil
+        guard let newSelection = VideoLibrary.current() else {
+            selection = nil
             clips = []
             return
         }
 
-        let available = FolderLibrary.videos(in: newFolder)
-        if !freshStart, folder == newFolder, !clips.isEmpty {
+        let available = VideoLibrary.videos(in: newSelection)
+        if !freshStart, selection == newSelection, !clips.isEmpty {
             clips = FeedOrder.refreshed(clips, available: available, views: ClipViews.all)
         } else {
             clips = FeedOrder.shuffled(available, avoiding: lastPlayedClipID, views: ClipViews.all)
             feedSession = UUID()
         }
-        folder = newFolder
+        selection = newSelection
     }
 }

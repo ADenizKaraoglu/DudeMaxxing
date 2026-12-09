@@ -3,6 +3,7 @@ CODE_SIGN_STYLE = Automatic
 CURRENT_PROJECT_VERSION = 1
 GENERATE_INFOPLIST_FILE = YES
 INFOPLIST_KEY_CFBundleDisplayName = DudeMaxxing
+INFOPLIST_KEY_NSPhotoLibraryUsageDescription = Plays the videos in the album you pick.
 INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.lifestyle
 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
 INFOPLIST_KEY_UILaunchScreen_Generation = YES

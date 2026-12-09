@@ -32,13 +32,18 @@ final class PosterCache {
         if let data = try? Data(contentsOf: cached), let image = UIImage(data: data) {
             return image
         }
-        guard let url = try? await FolderLibrary.localURL(for: clip) else { return nil }
-        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
-        generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: 720, height: 1280)
-        guard let (cgImage, _) = try? await generator.image(at: .zero) else { return nil }
+        guard let asset = try? await VideoLibrary.asset(for: clip),
+              let cgImage = await firstFrame(of: AssetBox(asset: asset))
+        else { return nil }
         let image = UIImage(cgImage: cgImage)
         try? image.jpegData(compressionQuality: 0.7)?.write(to: cached)
         return image
+    }
+
+    private nonisolated static func firstFrame(of box: AssetBox) async -> CGImage? {
+        let generator = AVAssetImageGenerator(asset: box.asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 720, height: 1280)
+        return try? await generator.image(at: .zero).image
     }
 }

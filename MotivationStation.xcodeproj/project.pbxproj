@@ -14,6 +14,9 @@
 		100000000000000000000035 /* LoopingPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000025 /* LoopingPlayback.swift */; };
 		100000000000000000000036 /* FolderLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000026 /* FolderLibrary.swift */; };
 		100000000000000000000032 /* PosterCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000022 /* PosterCache.swift */; };
+		1000000000000000000000B3 /* SourceSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000A3 /* SourceSettingsView.swift */; };
+		1000000000000000000000B2 /* VideoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000A2 /* VideoLibrary.swift */; };
+		1000000000000000000000B1 /* AlbumLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000A1 /* AlbumLibrary.swift */; };
 		100000000000000000000037 /* FeedOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000027 /* FeedOrder.swift */; };
 		100000000000000000000039 /* VideoPlaybackCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000002A /* VideoPlaybackCache.swift */; };
 		100000000000000000000038 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000028 /* Assets.xcassets */; };
@@ -42,6 +45,9 @@
 		100000000000000000000025 /* LoopingPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopingPlayback.swift; sourceTree = "<group>"; };
 		100000000000000000000026 /* FolderLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderLibrary.swift; sourceTree = "<group>"; };
 		100000000000000000000022 /* PosterCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PosterCache.swift; sourceTree = "<group>"; };
+		1000000000000000000000A3 /* SourceSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceSettingsView.swift; sourceTree = "<group>"; };
+		1000000000000000000000A2 /* VideoLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoLibrary.swift; sourceTree = "<group>"; };
+		1000000000000000000000A1 /* AlbumLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumLibrary.swift; sourceTree = "<group>"; };
 		100000000000000000000027 /* FeedOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedOrder.swift; sourceTree = "<group>"; };
 		10000000000000000000002A /* VideoPlaybackCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoPlaybackCache.swift; sourceTree = "<group>"; };
 		100000000000000000000028 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -74,6 +80,9 @@
 				100000000000000000000025 /* LoopingPlayback.swift */,
 				100000000000000000000026 /* FolderLibrary.swift */,
 				100000000000000000000022 /* PosterCache.swift */,
+				1000000000000000000000A3 /* SourceSettingsView.swift */,
+				1000000000000000000000A2 /* VideoLibrary.swift */,
+				1000000000000000000000A1 /* AlbumLibrary.swift */,
 				100000000000000000000027 /* FeedOrder.swift */,
 				10000000000000000000002A /* VideoPlaybackCache.swift */,
 				100000000000000000000028 /* Assets.xcassets */,
@@ -190,6 +199,9 @@
 				100000000000000000000035 /* LoopingPlayback.swift in Sources */,
 				100000000000000000000036 /* FolderLibrary.swift in Sources */,
 				100000000000000000000032 /* PosterCache.swift in Sources */,
+				1000000000000000000000B3 /* SourceSettingsView.swift in Sources */,
+				1000000000000000000000B2 /* VideoLibrary.swift in Sources */,
+				1000000000000000000000B1 /* AlbumLibrary.swift in Sources */,
 				100000000000000000000037 /* FeedOrder.swift in Sources */,
 				100000000000000000000039 /* VideoPlaybackCache.swift in Sources */,
 			);
