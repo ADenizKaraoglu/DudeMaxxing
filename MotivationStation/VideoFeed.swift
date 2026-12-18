@@ -12,6 +12,7 @@ struct VideoFeed: View {
     @State private var isScrolling = false
     @State private var userPaused = false
     @State private var isFastForwarding = false
+    @State private var sharingClip: VideoClip?
 
     let clips: [VideoClip]
     let suspended: Bool
@@ -180,6 +181,8 @@ struct VideoFeed: View {
                     control("Settings", symbol: "gearshape", compact: true, action: openSettings)
                         .accessibilityIdentifier("feed-settings")
                         .offset(y: 62)
+                    shareControl(for: clip)
+                        .offset(y: 124)
                 }
             } else if isCurrent && cache.unavailable.contains(clip) {
                 VStack(spacing: 16) {
@@ -247,6 +250,33 @@ struct VideoFeed: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+
+    @ViewBuilder
+    private func shareControl(for clip: VideoClip) -> some View {
+        if sharingClip == clip {
+            ProgressView()
+                .tint(.white)
+                .frame(width: 34, height: 34)
+                .background(.black.opacity(0.6), in: Circle())
+                .frame(width: 44, height: 44)
+                .accessibilityLabel("Preparing video")
+        } else {
+            control("Share", symbol: "square.and.arrow.up", compact: true) { share(clip) }
+                .accessibilityIdentifier("feed-share")
+        }
+    }
+
+    private func share(_ clip: VideoClip) {
+        guard sharingClip == nil else { return }
+        sharingClip = clip
+        Task {
+            do {
+                let url = try await ClipSharing.file(for: clip)
+                if activeID == clip.id { ClipSharing.present(url) }
+            } catch {}
+            sharingClip = nil
+        }
     }
 
     private func timeline(_ progress: Double, canSeek: Bool) -> some View {
