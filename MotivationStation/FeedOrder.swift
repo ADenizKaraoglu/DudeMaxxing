@@ -49,10 +49,13 @@ enum FeedOrder {
         }
     }
 
-    static func nextAvailable(in clips: [VideoClip], after id: String, skipping unavailable: Set<String>) -> VideoClip? {
+    static func nextAvailable(
+        in clips: [VideoClip], after id: String, skipping unavailable: Set<String>, backward: Bool = false
+    ) -> VideoClip? {
         guard let index = clips.firstIndex(where: { $0.id == id }) else { return nil }
-        return clips.dropFirst(index + 1).first { !unavailable.contains($0.id) }
-            ?? clips.prefix(index).reversed().first { !unavailable.contains($0.id) }
+        let later = clips.dropFirst(index + 1).first { !unavailable.contains($0.id) }
+        let earlier = clips.prefix(index).reversed().first { !unavailable.contains($0.id) }
+        return backward ? earlier ?? later : later ?? earlier
     }
 }
 

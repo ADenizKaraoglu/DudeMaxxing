@@ -16,6 +16,7 @@ struct VideoFeed: View {
     @State private var deletionCandidate: VideoClip?
     @State private var deletingClip: VideoClip?
     @State private var timelineDragPages: Bool?
+    @State private var movingBack = false
 
     let clips: [VideoClip]
     let suspended: Bool
@@ -396,6 +397,10 @@ struct VideoFeed: View {
 
     private func activate(_ id: String) {
         guard id != activeID else { return }
+        if let from = clips.firstIndex(where: { $0.id == activeID }),
+           let to = clips.firstIndex(where: { $0.id == id }) {
+            movingBack = to < from
+        }
         currentPlayback?.setPlaying(false, muted: true)
         activeID = id
         userPaused = false
@@ -403,9 +408,13 @@ struct VideoFeed: View {
     }
 
     private func skipUnavailableClip() {
-        guard let clip = unavailableClip, !isScrolling, !suspended,
-              let candidate = FeedOrder.nextAvailable(in: clips, after: clip.id, skipping: Set(cache.unavailable.map(\.id)))
-        else { return }
+        guard let clip = unavailableClip, !isScrolling, !suspended else { return }
+        // A clip that failed while it was only preloading gets one more try once it is actually on screen.
+        if cache.retryOnce(clip) { return }
+        // Skip the way the viewer is heading, so swiping back past a broken clip doesn't bounce them forward again.
+        guard let candidate = FeedOrder.nextAvailable(
+            in: clips, after: clip.id, skipping: Set(cache.unavailable.map(\.id)), backward: movingBack
+        ) else { return }
         jump(to: candidate.id)
     }
 

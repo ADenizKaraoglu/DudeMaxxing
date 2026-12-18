@@ -7,6 +7,7 @@ final class VideoPlaybackCache {
     private(set) var unavailable: Set<VideoClip> = []
     @ObservationIgnored private var loads: [VideoClip: Task<Void, Never>] = [:]
     @ObservationIgnored private var activeClip: VideoClip?
+    @ObservationIgnored private var retried: Set<VideoClip> = []
     @ObservationIgnored private let loadItem: @MainActor (VideoClip) async throws -> AVPlayerItem
 
     init(loadItem: @escaping @MainActor (VideoClip) async throws -> AVPlayerItem = VideoLibrary.playerItem) {
@@ -30,6 +31,14 @@ final class VideoPlaybackCache {
         load(clip)
     }
 
+    /// Reloads a failed clip the first time it comes on screen; false once that retry has been used.
+    func retryOnce(_ clip: VideoClip) -> Bool {
+        guard unavailable.contains(clip), retried.insert(clip).inserted else { return false }
+        unavailable.remove(clip)
+        if entries[clip] == nil { load(clip) }
+        return true
+    }
+
     func retainFailures(for clips: [VideoClip]) {
         unavailable.formIntersection(clips)
     }
@@ -40,6 +49,7 @@ final class VideoPlaybackCache {
         }
         activeClip = nil
         unavailable.removeAll()
+        retried.removeAll()
     }
 
     private func load(_ clip: VideoClip) {
