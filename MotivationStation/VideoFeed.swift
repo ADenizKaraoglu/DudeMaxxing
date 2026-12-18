@@ -409,8 +409,6 @@ struct VideoFeed: View {
 
     private func skipUnavailableClip() {
         guard let clip = unavailableClip, !isScrolling, !suspended else { return }
-        // A clip that failed while it was only preloading gets one more try once it is actually on screen.
-        if cache.retryOnce(clip) { return }
         // Skip the way the viewer is heading, so swiping back past a broken clip doesn't bounce them forward again.
         guard let candidate = FeedOrder.nextAvailable(
             in: clips, after: clip.id, skipping: Set(cache.unavailable.map(\.id)), backward: movingBack
