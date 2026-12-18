@@ -135,13 +135,14 @@ struct VideoFeed: View {
             if let poster = posters.images[clip.file], cache.unavailable.contains(clip) == false {
                 Image(uiImage: poster)
                     .resizable()
-                    .scaledToFill()
+                    .aspectRatio(contentMode: VideoAspect.fillsScreen(poster.size) ? .fill : .fit)
                     .clipped()
                     .accessibilityHidden(true)
             }
-            if let player = cache.entries[clip]?.player {
+            if let playback = cache.entries[clip], let player = playback.player {
                 VideoSurface(
                     player: player,
+                    fills: playback.fillsScreen,
                     allowsFastForward: isCurrent && canFastForward,
                     onTap: { userPaused.toggle() },
                     onHold: { isFastForwarding = $0 && canFastForward }

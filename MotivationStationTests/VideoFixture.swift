@@ -6,10 +6,10 @@ enum VideoFixture {
     static func make(
         title: String = "Sample clip",
         colors: (UIColor, UIColor) = (.systemIndigo, .systemTeal),
-        frameCount: Int = 12
+        frameCount: Int = 12,
+        width: Int = 144,
+        height: Int = 256
     ) async throws -> URL {
-        let width = 144
-        let height = 256
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("mov")

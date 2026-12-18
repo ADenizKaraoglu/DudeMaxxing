@@ -3,6 +3,7 @@ import SwiftUI
 
 struct VideoSurface: UIViewRepresentable {
     let player: AVPlayer
+    var fills = true
     let allowsFastForward: Bool
     let onTap: () -> Void
     let onHold: (Bool) -> Void
@@ -15,6 +16,7 @@ struct VideoSurface: UIViewRepresentable {
         uiView.allowsFastForward = allowsFastForward
         uiView.onTap = onTap
         uiView.onHold = onHold
+        uiView.video.layer.videoGravity = fills ? .resizeAspectFill : .resizeAspect
         if uiView.video.layer.player !== player {
             uiView.resetZoom(animated: false)
             uiView.video.layer.player = player

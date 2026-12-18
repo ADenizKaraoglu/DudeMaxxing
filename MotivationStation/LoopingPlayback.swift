@@ -6,6 +6,8 @@ final class LoopingPlayback {
     private(set) var player: AVQueuePlayer?
     private(set) var duration: Double = 0
     private(set) var seekFraction: Double?
+    /// Whether the clip is tall enough (about 9:16 or taller) to fill the screen without losing much.
+    private(set) var fillsScreen = true
     @ObservationIgnored private var looper: AVPlayerLooper?
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var warmUpObservation: NSKeyValueObservation?
@@ -21,7 +23,11 @@ final class LoopingPlayback {
             throw PlaybackError.unavailable
         }
 
+        let fills = await Self.fillsScreen(item.asset)
+        try Task.checkCancellation()
+
         clear()
+        fillsScreen = fills
         let player = AVQueuePlayer()
         let looper = AVPlayerLooper(player: player, templateItem: item)
         guard looper.status != .failed else { throw PlaybackError.unavailable }
@@ -36,6 +42,14 @@ final class LoopingPlayback {
                 onFailure()
             }
         }
+    }
+
+    private nonisolated static func fillsScreen(_ asset: AVAsset) async -> Bool {
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+              let (size, transform) = try? await track.load(.naturalSize, .preferredTransform)
+        else { return true }
+        let shown = CGRect(origin: .zero, size: size).applying(transform).size
+        return VideoAspect.fillsScreen(shown)
     }
 
     func setPlaying(_ shouldPlay: Bool, muted: Bool, rate: Float = 1) {
@@ -100,6 +114,15 @@ final class LoopingPlayback {
         looper = nil
         player = nil
         duration = 0
+    }
+}
+
+enum VideoAspect {
+    /// Portrait clips near 9:16 or taller fill the screen; wider ones are letterboxed.
+    static func fillsScreen(_ size: CGSize) -> Bool {
+        let width = abs(size.width), height = abs(size.height)
+        guard width > 0, height > 0 else { return true }
+        return width / height <= 0.6
     }
 }
 

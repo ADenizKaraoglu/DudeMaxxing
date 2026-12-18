@@ -4,6 +4,22 @@ import XCTest
 
 final class LoopingPlaybackTests: XCTestCase {
     @MainActor
+    func testPortraitClipsFillAndWiderClipsLetterbox() async throws {
+        let portrait = try await VideoFixture.make()
+        let square = try await VideoFixture.make(width: 256, height: 256)
+        defer {
+            try? FileManager.default.removeItem(at: portrait)
+            try? FileManager.default.removeItem(at: square)
+        }
+        let playback = LoopingPlayback()
+        try await playback.prepare(AVPlayerItem(url: portrait))
+        XCTAssertTrue(playback.fillsScreen)
+        try await playback.prepare(AVPlayerItem(url: square))
+        XCTAssertFalse(playback.fillsScreen)
+        playback.clear()
+    }
+
+    @MainActor
     func testClipLoopsPausesAndReleasesItsQueueWhenReplaced() async throws {
         let fixture = try await VideoFixture.make()
         defer { try? FileManager.default.removeItem(at: fixture) }
