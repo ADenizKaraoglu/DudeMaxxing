@@ -66,6 +66,15 @@ enum AlbumLibrary {
         return clips
     }
 
+    /// Photos asks for its own confirmation, then keeps the video in Recently Deleted.
+    static func delete(_ clip: VideoClip) async throws {
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: [clip.file], options: nil)
+        guard assets.count > 0 else { return }
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetChangeRequest.deleteAssets(assets)
+        }
+    }
+
     /// The clip's video, downloading it from iCloud Photos if needed.
     static func asset(for clip: VideoClip) async throws -> AVAsset {
         guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [clip.file], options: nil).firstObject else {

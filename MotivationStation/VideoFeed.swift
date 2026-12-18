@@ -13,17 +13,24 @@ struct VideoFeed: View {
     @State private var userPaused = false
     @State private var isFastForwarding = false
     @State private var sharingClip: VideoClip?
+    @State private var deletionCandidate: VideoClip?
+    @State private var deletingClip: VideoClip?
 
     let clips: [VideoClip]
     let suspended: Bool
     let openSettings: () -> Void
     let nearEnd: () -> Void
+    let removed: (String) -> Void
 
-    init(clips: [VideoClip], suspended: Bool, openSettings: @escaping () -> Void, nearEnd: @escaping () -> Void = {}) {
+    init(
+        clips: [VideoClip], suspended: Bool, openSettings: @escaping () -> Void,
+        nearEnd: @escaping () -> Void = {}, removed: @escaping (String) -> Void = { _ in }
+    ) {
         self.clips = clips
         self.suspended = suspended
         self.openSettings = openSettings
         self.nearEnd = nearEnd
+        self.removed = removed
         _activeID = State(initialValue: clips.first?.id ?? "")
         _scrollID = State(initialValue: clips.first?.id)
     }
@@ -107,6 +114,17 @@ struct VideoFeed: View {
             if let first = clips.first, activeClip == nil { jump(to: first.id) }
         }
         .onDisappear { cache.clear() }
+        .confirmationDialog(
+            "Delete this clip?",
+            isPresented: Binding(get: { deletionCandidate != nil }, set: { if !$0 { deletionCandidate = nil } }),
+            titleVisibility: .hidden,
+            presenting: deletionCandidate
+        ) { clip in
+            Button("Delete Clip", role: .destructive) { delete(clip) }
+                .accessibilityIdentifier("feed-delete-confirm")
+        } message: { _ in
+            Text("Moves it to Recently Deleted.")
+        }
     }
 
     private var activeClip: VideoClip? {
@@ -183,6 +201,8 @@ struct VideoFeed: View {
                         .offset(y: 62)
                     shareControl(for: clip)
                         .offset(y: 124)
+                    deleteControl(for: clip)
+                        .offset(y: 186)
                 }
             } else if isCurrent && cache.unavailable.contains(clip) {
                 VStack(spacing: 16) {
@@ -264,6 +284,38 @@ struct VideoFeed: View {
         } else {
             control("Share", symbol: "square.and.arrow.up", compact: true) { share(clip) }
                 .accessibilityIdentifier("feed-share")
+        }
+    }
+
+    @ViewBuilder
+    private func deleteControl(for clip: VideoClip) -> some View {
+        if deletingClip == clip {
+            ProgressView()
+                .tint(.white)
+                .frame(width: 34, height: 34)
+                .background(.black.opacity(0.6), in: Circle())
+                .frame(width: 44, height: 44)
+                .accessibilityLabel("Deleting video")
+        } else {
+            control("Delete", symbol: "trash", compact: true) { deletionCandidate = clip }
+                .accessibilityIdentifier("feed-delete")
+        }
+    }
+
+    private func delete(_ clip: VideoClip) {
+        guard deletingClip == nil else { return }
+        deletingClip = clip
+        Task {
+            defer { deletingClip = nil }
+            do {
+                try await VideoLibrary.delete(clip)
+            } catch {
+                return
+            }
+            let next = clips.drop { $0.id != clip.id }.first { $0.file != clip.file }
+                ?? clips.last { $0.file != clip.file }
+            removed(clip.file)
+            if let next { jump(to: next.id) }
         }
     }
 

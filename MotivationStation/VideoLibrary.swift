@@ -50,6 +50,14 @@ enum VideoLibrary {
         AVPlayerItem(asset: try await asset(for: clip))
     }
 
+    /// Moves the clip's video to Recently Deleted (Files or Photos), so it can be recovered.
+    static func delete(_ clip: VideoClip) async throws {
+        switch source {
+        case .album: try await AlbumLibrary.delete(clip)
+        case .folder: try await FolderLibrary.trash(clip)
+        }
+    }
+
     static func asset(for clip: VideoClip) async throws -> AVAsset {
         switch source {
         case .album: try await AlbumLibrary.asset(for: clip)

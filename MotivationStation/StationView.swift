@@ -20,7 +20,8 @@ struct StationView: View {
                     clips: clips,
                     suspended: scenePhase != .active || showsSettings,
                     openSettings: { showsSettings = true },
-                    nearEnd: { clips = FeedOrder.extended(clips, views: ClipViews.all) }
+                    nearEnd: { clips = FeedOrder.extended(clips, views: ClipViews.all) },
+                    removed: { file in clips.removeAll { $0.file == file } }
                 )
                 .id(feedSession)
             } else {

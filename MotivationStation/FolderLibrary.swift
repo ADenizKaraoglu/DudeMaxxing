@@ -91,6 +91,25 @@ enum FolderLibrary {
         return try await downloaded(folder.appending(path: clip.file))
     }
 
+    /// Moves the file to the Files trash; for iCloud Drive that is Recently Deleted.
+    static func trash(_ clip: VideoClip) async throws {
+        guard let folder = accessedURL else { throw PlaybackError.unavailable }
+        let url = folder.appending(path: clip.file)
+        try await Task.detached(priority: .userInitiated) {
+            var coordinationError: NSError?
+            var trashError: Error?
+            NSFileCoordinator().coordinate(writingItemAt: url, options: .forDeleting, error: &coordinationError) { url in
+                do {
+                    try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                } catch {
+                    do { try FileManager.default.removeItem(at: url) } catch { trashError = error }
+                }
+            }
+            if let coordinationError { throw coordinationError }
+            if let trashError { throw trashError }
+        }.value
+    }
+
     /// A coordinated read waits for iCloud to finish downloading the file.
     private nonisolated static func downloaded(_ url: URL) async throws -> URL {
         try await Task.detached(priority: .userInitiated) {
