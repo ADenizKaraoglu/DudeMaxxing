@@ -8,6 +8,7 @@ final class VideoPlaybackCache {
     @ObservationIgnored private var loads: [VideoClip: Task<Void, Never>] = [:]
     @ObservationIgnored private var activeClip: VideoClip?
     @ObservationIgnored private var retried: Set<VideoClip> = []
+    @ObservationIgnored private var reloaded: Set<VideoClip> = []
     @ObservationIgnored private let loadItem: @MainActor (VideoClip) async throws -> AVPlayerItem
 
     init(loadItem: @escaping @MainActor (VideoClip) async throws -> AVPlayerItem = VideoLibrary.playerItem) {
@@ -50,6 +51,7 @@ final class VideoPlaybackCache {
         activeClip = nil
         unavailable.removeAll()
         retried.removeAll()
+        reloaded.removeAll()
     }
 
     private func load(_ clip: VideoClip) {
@@ -79,8 +81,20 @@ final class VideoPlaybackCache {
 
     private func markUnavailable(_ clip: VideoClip, for playback: LoopingPlayback) {
         guard entries[clip] === playback else { return }
-        unavailable.insert(clip)
         remove(clip)
+        // Loads can fail once for passing reasons, mostly right at launch while the app and iCloud are
+        // still starting up. Reload quietly once before showing the clip as unavailable.
+        if reloaded.insert(clip).inserted {
+            entries[clip] = LoopingPlayback()
+            loads[clip] = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                guard let self, !Task.isCancelled, self.entries[clip] != nil else { return }
+                self.entries[clip] = nil
+                self.load(clip)
+            }
+            return
+        }
+        unavailable.insert(clip)
     }
 
     private func remove(_ clip: VideoClip) {
