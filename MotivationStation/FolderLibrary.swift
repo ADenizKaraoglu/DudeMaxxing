@@ -80,9 +80,7 @@ enum FolderLibrary {
     }
 
     static func playerItem(for clip: VideoClip) async throws -> AVPlayerItem {
-        guard let folder = accessedURL else { throw PlaybackError.unavailable }
-        let url = try await downloaded(folder.appending(path: clip.file))
-        return AVPlayerItem(url: url)
+        AVPlayerItem(url: try await localURL(for: clip))
     }
 
     /// The clip's file once it is on the device, downloading it from iCloud if needed.

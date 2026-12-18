@@ -1,4 +1,3 @@
-import AVFoundation
 import UIKit
 
 /// Copies a clip's video to a temporary file and shows the system share sheet for it.
@@ -10,18 +9,7 @@ enum ClipSharing {
 
     /// A shareable copy of the clip, outside the folder's security scope and downloaded from iCloud.
     static func file(for clip: VideoClip) async throws -> URL {
-        let source: URL
-        let name: String
-        switch VideoLibrary.source {
-        case .folder:
-            source = try await FolderLibrary.localURL(for: clip)
-            name = clip.file
-        case .album:
-            guard let asset = try await AlbumLibrary.asset(for: clip) as? AVURLAsset else { throw PlaybackError.unavailable }
-            source = asset.url
-            name = asset.url.lastPathComponent
-        }
-        return try await copy(source, named: name, into: shareDirectory)
+        try await copy(FolderLibrary.localURL(for: clip), named: clip.file, into: shareDirectory)
     }
 
     static func present(_ url: URL) {

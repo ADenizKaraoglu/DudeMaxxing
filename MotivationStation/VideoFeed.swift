@@ -191,14 +191,10 @@ struct VideoFeed: View {
                         .background(.black.opacity(0.6), in: Circle())
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
-                    control(
-                        isMuted ? "Unmute" : "Mute",
-                        symbol: isMuted ? "speaker.slash" : "speaker.wave.2",
-                        compact: true
-                    ) { isMuted.toggle() }
+                    control(isMuted ? "Unmute" : "Mute", symbol: isMuted ? "speaker.slash" : "speaker.wave.2") { isMuted.toggle() }
                     .accessibilityIdentifier("feed-mute")
                     .offset(y: -62)
-                    control("Settings", symbol: "gearshape", compact: true, action: openSettings)
+                    control("Settings", symbol: "gearshape", action: openSettings)
                         .accessibilityIdentifier("feed-settings")
                         .offset(y: 62)
                     shareControl(for: clip)
@@ -259,32 +255,29 @@ struct VideoFeed: View {
         }
     }
 
-    private func control(_ label: String, symbol: String, compact: Bool = false, action: @escaping () -> Void) -> some View {
-        let circleSize: CGFloat = compact ? 34 : 44
-        return Button(action: action) {
-            Image(systemName: symbol)
-                .font((compact ? Font.footnote : .body).weight(.medium))
-                .foregroundStyle(.white)
-                .frame(width: circleSize, height: circleSize)
-                .background(.black.opacity(compact ? 0.6 : 0.32), in: Circle())
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+    /// A small round button in the pause overlay, with a 44 pt hit area.
+    private func control(_ label: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            overlayCircle(Image(systemName: symbol).font(.footnote.weight(.medium)).foregroundStyle(.white))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 
+    private func overlayCircle(_ content: some View) -> some View {
+        content
+            .frame(width: 34, height: 34)
+            .background(.black.opacity(0.6), in: Circle())
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+    }
+
     @ViewBuilder
     private func shareControl(for clip: VideoClip) -> some View {
         if sharingClip == clip {
-            ProgressView()
-                .tint(.white)
-                .frame(width: 34, height: 34)
-                .background(.black.opacity(0.6), in: Circle())
-                .frame(width: 44, height: 44)
-                .accessibilityLabel("Preparing video")
+            overlayCircle(ProgressView().tint(.white)).accessibilityLabel("Preparing video")
         } else {
-            control("Share", symbol: "square.and.arrow.up", compact: true) { share(clip) }
+            control("Share", symbol: "square.and.arrow.up") { share(clip) }
                 .accessibilityIdentifier("feed-share")
         }
     }
@@ -292,14 +285,9 @@ struct VideoFeed: View {
     @ViewBuilder
     private func deleteControl(for clip: VideoClip) -> some View {
         if deletingClip == clip {
-            ProgressView()
-                .tint(.white)
-                .frame(width: 34, height: 34)
-                .background(.black.opacity(0.6), in: Circle())
-                .frame(width: 44, height: 44)
-                .accessibilityLabel("Deleting video")
+            overlayCircle(ProgressView().tint(.white)).accessibilityLabel("Deleting video")
         } else {
-            control("Delete", symbol: "trash", compact: true) { deletionCandidate = clip }
+            control("Delete", symbol: "trash") { deletionCandidate = clip }
                 .accessibilityIdentifier("feed-delete")
         }
     }
@@ -310,7 +298,7 @@ struct VideoFeed: View {
         Task {
             defer { deletingClip = nil }
             do {
-                try await VideoLibrary.delete(clip)
+                try await FolderLibrary.trash(clip)
             } catch {
                 return
             }

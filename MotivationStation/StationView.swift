@@ -7,7 +7,7 @@ struct StationView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("lastPlayedClipID") private var lastPlayedClipID = ""
     @AppStorage("lastBackgroundedAt") private var lastBackgroundedAt: Double = 0
-    @State private var selection: LibrarySelection?
+    @State private var selection: VideoFolder?
     @State private var clips: [VideoClip] = []
     @State private var feedSession = UUID()
     @State private var showsSettings = false
@@ -95,31 +95,25 @@ struct StationView: View {
 
     private var setupTitle: String {
         if let selection { return "\(selection.name) is empty" }
-        if VideoLibrary.isConfigured(VideoLibrary.source) {
-            return VideoLibrary.source == .album ? "Album unavailable" : "Folder unavailable"
-        }
+        if FolderLibrary.hasFolder { return "Folder unavailable" }
         return "DudeMaxxing"
     }
 
     private var setupMessage: String {
-        if let selection {
-            let app = selection.source == .album ? "Photos" : "Files"
-            return "Add videos to \(selection.name) in \(app), then pull down to refresh."
-        }
-        if VideoLibrary.isConfigured(VideoLibrary.source) {
-            return "Choose your videos again to get your feed back."
-        }
-        return "Pick a Photos album or a Files folder with your videos. iCloud Drive works."
+        if let selection { return "Add videos to \(selection.name) in Files, then pull down to refresh." }
+        if FolderLibrary.hasFolder { return "Choose your folder again to get your feed back." }
+        return "Pick a Files folder with your videos. iCloud Drive works."
     }
 
     private func refreshLibrary(freshStart: Bool) {
-        guard let newSelection = VideoLibrary.current() else {
+        guard let newSelection = FolderLibrary.folder() else {
             selection = nil
             clips = []
             return
         }
 
-        let available = VideoLibrary.videos(in: newSelection)
+        let available = FolderLibrary.videos(in: newSelection)
+        Task.detached(priority: .background) { PosterCache.prune(keeping: available) }
         if !freshStart, selection == newSelection, !clips.isEmpty {
             clips = FeedOrder.refreshed(clips, available: available, views: ClipViews.all)
         } else {

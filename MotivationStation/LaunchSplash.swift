@@ -5,8 +5,8 @@ import SwiftUI
 struct LaunchSplash: View {
     static let duration: Duration = .milliseconds(1100)
 
-    private let stills = PosterCache.storedStills(count: 12)
     private let icon = AppIconChoice.current
+    @State private var stills: [UIImage] = []
     @State private var appeared = false
 
     var body: some View {
@@ -29,6 +29,10 @@ struct LaunchSplash: View {
         .ignoresSafeArea()
         .onAppear {
             withAnimation(.easeOut(duration: 0.3)) { appeared = true }
+        }
+        .task {
+            let loaded = await Task.detached(priority: .userInitiated) { PosterCache.storedStills(count: 12) }.value
+            withAnimation(.easeOut(duration: 0.2)) { stills = loaded }
         }
         .accessibilityHidden(true)
     }
