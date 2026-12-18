@@ -29,8 +29,11 @@ struct SourceSettingsView: View {
                     Button("Choose folder") { showsFolderPicker = true }
                         .accessibilityIdentifier("choose-folder")
                 }
+                Section {
+                    AppIconRow()
+                }
             }
-            .navigationTitle("Videos")
+            .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

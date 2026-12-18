@@ -11,6 +11,7 @@ struct StationView: View {
     @State private var clips: [VideoClip] = []
     @State private var feedSession = UUID()
     @State private var showsSettings = false
+    @State private var showsSplash = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,6 +28,16 @@ struct StationView: View {
             }
         }
         .background(.black)
+        .overlay {
+            if showsSplash {
+                LaunchSplash()
+                    .transition(.opacity)
+                    .task {
+                        try? await Task.sleep(for: LaunchSplash.duration)
+                        withAnimation(.easeInOut(duration: 0.35)) { showsSplash = false }
+                    }
+            }
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .active:

@@ -8,11 +8,20 @@ final class PosterCache {
     private(set) var images: [String: UIImage] = [:]
     @ObservationIgnored private var loading: Set<String> = []
 
-    private static let directory: URL = {
+    private nonisolated static let directory: URL = {
         let url = URL.cachesDirectory.appending(path: "Posters", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }()
+
+    /// Up to `count` stills saved by earlier launches, in random order.
+    nonisolated static func storedStills(count: Int) -> [UIImage] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "jpg" }
+            .shuffled()
+            .prefix(count)
+            .compactMap { UIImage(contentsOfFile: $0.path)?.preparingThumbnail(of: CGSize(width: 240, height: 426)) }
+    }
 
     func request(_ clips: [VideoClip]) {
         for clip in clips where images[clip.file] == nil && !loading.contains(clip.file) {
