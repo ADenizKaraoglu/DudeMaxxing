@@ -16,7 +16,7 @@ final class LoopingPlayback {
 
     var loopCount: Int { looper?.loopCount ?? 0 }
 
-    func prepare(_ item: AVPlayerItem, onFailure: @escaping @MainActor () -> Void = {}) async throws {
+    func prepare(_ item: AVPlayerItem, onFailure: @escaping @MainActor (Error?) -> Void = { _ in }) async throws {
         let (duration, isPlayable) = try await item.asset.load(.duration, .isPlayable)
         try Task.checkCancellation()
         guard isPlayable, duration.seconds.isFinite, duration.seconds > 0 else {
@@ -39,7 +39,7 @@ final class LoopingPlayback {
             guard observed.status == .failed else { return }
             Task { @MainActor in
                 guard self?.looper === observed else { return }
-                onFailure()
+                onFailure(observed.error)
             }
         }
     }

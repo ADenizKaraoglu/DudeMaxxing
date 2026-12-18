@@ -1,5 +1,8 @@
 import AVFoundation
 import Observation
+import os
+
+private let log = Logger(subsystem: "com.motivationstation.ios", category: "playback")
 
 @MainActor @Observable
 final class VideoPlaybackCache {
@@ -50,7 +53,8 @@ final class VideoPlaybackCache {
             do {
                 let item = try await loadItem(clip)
                 try Task.checkCancellation()
-                try await playback.prepare(item) { [weak self, weak playback] in
+                try await playback.prepare(item) { [weak self, weak playback] error in
+                    log.error("Playback failed for \(clip.file, privacy: .public): \(String(describing: error), privacy: .public)")
                     guard let playback else { return }
                     self?.markUnavailable(clip, for: playback)
                 }
@@ -61,6 +65,7 @@ final class VideoPlaybackCache {
                 }
             } catch {
                 if !Task.isCancelled {
+                    log.error("Load failed for \(clip.file, privacy: .public): \(String(describing: error), privacy: .public)")
                     self?.markUnavailable(clip, for: playback)
                 }
             }
