@@ -35,6 +35,7 @@ struct VideoSurface: UIViewRepresentable {
         var onTap: (() -> Void)?
         var onHold: ((Bool) -> Void)?
         private var pinchOrigin: CGPoint?
+        private var holdOrigin: CGPoint?
         private var isHolding = false
         private lazy var hold = UILongPressGestureRecognizer(target: self, action: #selector(handleHold))
         private lazy var pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch))
@@ -78,7 +79,12 @@ struct VideoSurface: UIViewRepresentable {
             _ gestureRecognizer: UIGestureRecognizer,
             shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
         ) -> Bool {
-            (gestureRecognizer === pinch && otherGestureRecognizer === hold)
+            if gestureRecognizer === hold, otherGestureRecognizer is UIPanGestureRecognizer,
+               otherGestureRecognizer.view is UIScrollView {
+                // A slow swipe on the sides must still page the feed instead of being eaten by the 2x hold.
+                return true
+            }
+            return (gestureRecognizer === pinch && otherGestureRecognizer === hold)
                 || (gestureRecognizer === hold && otherGestureRecognizer === pinch)
         }
 
@@ -89,9 +95,15 @@ struct VideoSurface: UIViewRepresentable {
         @objc private func handleHold() {
             switch hold.state {
             case .began:
+                holdOrigin = hold.location(in: self)
                 if allowsFastForward, pinchOrigin == nil {
                     isHolding = true
                     onHold?(true)
+                }
+            case .changed:
+                if let origin = holdOrigin {
+                    let point = hold.location(in: self)
+                    if hypot(point.x - origin.x, point.y - origin.y) > 12 { stopHolding() }
                 }
             case .ended, .cancelled, .failed:
                 stopHolding()
@@ -117,6 +129,7 @@ struct VideoSurface: UIViewRepresentable {
         }
 
         private func stopHolding() {
+            holdOrigin = nil
             guard isHolding else { return }
             isHolding = false
             onHold?(false)

@@ -15,6 +15,7 @@ struct VideoFeed: View {
     @State private var sharingClip: VideoClip?
     @State private var deletionCandidate: VideoClip?
     @State private var deletingClip: VideoClip?
+    @State private var timelineDragPages: Bool?
 
     let clips: [VideoClip]
     let suspended: Bool
@@ -341,9 +342,24 @@ struct VideoFeed: View {
             .frame(maxHeight: .infinity, alignment: .bottom)
             .contentShape(Rectangle())
             .gesture(
+                // The strip sits where swipes start, so vertical drags page the feed; only taps and sideways drags scrub.
                 DragGesture(minimumDistance: 0)
-                    .onChanged { seek($0.location.x, in: proxy.size.width) }
-                    .onEnded { seek($0.location.x, in: proxy.size.width) }
+                    .onChanged { value in
+                        let t = value.translation
+                        if timelineDragPages == nil, hypot(t.width, t.height) >= 8 {
+                            timelineDragPages = abs(t.height) > abs(t.width)
+                        }
+                        if timelineDragPages == false { seek(value.location.x, in: proxy.size.width) }
+                    }
+                    .onEnded { value in
+                        if timelineDragPages == true {
+                            let dy = value.predictedEndTranslation.height
+                            if abs(dy) > 40 { withAnimation(.easeOut(duration: 0.25)) { move(dy < 0 ? 1 : -1) } }
+                        } else {
+                            seek(value.location.x, in: proxy.size.width)
+                        }
+                        timelineDragPages = nil
+                    }
             )
         }
         .frame(height: 44)
