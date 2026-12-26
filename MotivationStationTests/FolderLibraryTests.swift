@@ -16,12 +16,12 @@ final class FolderLibraryTests: XCTestCase {
         try Data("notes".utf8).write(to: folderURL.appending(path: "notes.txt"))
         try Data().write(to: folderURL.appending(path: ".hidden.mov"))
 
-        try FolderLibrary.choose(folderURL)
-        let folder = try XCTUnwrap(FolderLibrary.folder())
-        let clips = FolderLibrary.videos(in: folder)
+        try FolderLibrary.main.choose(folderURL)
+        let folder = try XCTUnwrap(FolderLibrary.main.folder())
+        let clips = FolderLibrary.main.videos(in: folder)
         XCTAssertEqual(clips.map(\.file), ["a clip.mov", "b clip.mov"])
 
-        let item = try await FolderLibrary.playerItem(for: clips[0])
+        let item = try await FolderLibrary.main.playerItem(for: clips[0])
         let duration = try await item.asset.load(.duration)
         XCTAssertGreaterThan(duration.seconds, 0)
     }

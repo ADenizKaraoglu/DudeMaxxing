@@ -42,10 +42,10 @@ struct SourceSettingsView: View {
         }
         .tint(.stationAccent)
         .onAppear {
-            folderName = FolderLibrary.hasFolder ? (FolderLibrary.folder()?.name ?? "Unavailable") : nil
+            folderName = FolderLibrary.main.hasFolder ? (FolderLibrary.main.folder()?.name ?? "Unavailable") : nil
         }
         .fileImporter(isPresented: $showsFolderPicker, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result, (try? FolderLibrary.choose(url)) != nil {
+            if case .success(let url) = result, (try? FolderLibrary.main.choose(url)) != nil {
                 onChange()
                 dismiss()
             }

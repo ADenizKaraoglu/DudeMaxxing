@@ -17,15 +17,22 @@ struct VideoFolder: Equatable, Sendable {
 }
 
 @MainActor
-enum FolderLibrary {
-    private static let bookmarkKey = "videoFolderBookmark"
-    private static var accessedURL: URL?
+final class FolderLibrary {
+    static let main = FolderLibrary(bookmarkKey: "videoFolderBookmark")
+    static let hidden = FolderLibrary(bookmarkKey: "secondFolderBookmark")
 
-    static var hasFolder: Bool {
+    private let bookmarkKey: String
+    private var accessedURL: URL?
+
+    private init(bookmarkKey: String) {
+        self.bookmarkKey = bookmarkKey
+    }
+
+    var hasFolder: Bool {
         UserDefaults.standard.data(forKey: bookmarkKey) != nil
     }
 
-    static func choose(_ url: URL) throws {
+    func choose(_ url: URL) throws {
         let started = url.startAccessingSecurityScopedResource()
         defer { if started { url.stopAccessingSecurityScopedResource() } }
         let data = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
@@ -34,7 +41,7 @@ enum FolderLibrary {
     }
 
     /// Resolves the saved folder and keeps it accessible for playback.
-    static func folder() -> VideoFolder? {
+    func folder() -> VideoFolder? {
         guard let data = UserDefaults.standard.data(forKey: bookmarkKey) else { return nil }
         var stale = false
         guard let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else {
@@ -56,7 +63,7 @@ enum FolderLibrary {
     }
 
     /// Lists videos, including iCloud items not yet on the device, and starts downloading those.
-    static func videos(in folder: VideoFolder) -> [VideoClip] {
+    func videos(in folder: VideoFolder) -> [VideoClip] {
         let keys: [URLResourceKey] = [
             .contentModificationDateKey, .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey,
         ]
@@ -68,7 +75,7 @@ enum FolderLibrary {
 
         var clips: [String: VideoClip] = [:]
         for url in urls {
-            guard let name = videoName(for: url) else { continue }
+            guard let name = Self.videoName(for: url) else { continue }
             let fileURL = folder.url.appending(path: name)
             let values = try? url.resourceValues(forKeys: Set(keys))
             if url.lastPathComponent != name || (values?.isUbiquitousItem == true && values?.ubiquitousItemDownloadingStatus != .current) {
@@ -79,18 +86,18 @@ enum FolderLibrary {
         return clips.values.sorted { $0.file.localizedStandardCompare($1.file) == .orderedAscending }
     }
 
-    static func playerItem(for clip: VideoClip) async throws -> AVPlayerItem {
+    func playerItem(for clip: VideoClip) async throws -> AVPlayerItem {
         AVPlayerItem(url: try await localURL(for: clip))
     }
 
     /// The clip's file once it is on the device, downloading it from iCloud if needed.
-    static func localURL(for clip: VideoClip) async throws -> URL {
+    func localURL(for clip: VideoClip) async throws -> URL {
         guard let folder = accessedURL else { throw PlaybackError.unavailable }
-        return try await downloaded(folder.appending(path: clip.file))
+        return try await Self.downloaded(folder.appending(path: clip.file))
     }
 
     /// Moves the file to the Files trash; for iCloud Drive that is Recently Deleted.
-    static func trash(_ clip: VideoClip) async throws {
+    func trash(_ clip: VideoClip) async throws {
         guard let folder = accessedURL else { throw PlaybackError.unavailable }
         let url = folder.appending(path: clip.file)
         try await Task.detached(priority: .userInitiated) {
@@ -134,7 +141,7 @@ enum FolderLibrary {
         return name
     }
 
-    private static func stopAccessing() {
+    func stopAccessing() {
         accessedURL?.stopAccessingSecurityScopedResource()
         accessedURL = nil
     }

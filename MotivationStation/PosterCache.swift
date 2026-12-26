@@ -9,6 +9,14 @@ final class PosterCache {
     private(set) var images: [String: UIImage] = [:]
     @ObservationIgnored private var loading: Set<String> = []
     @ObservationIgnored private var wanted: Set<String> = []
+    @ObservationIgnored private let library: FolderLibrary
+    /// Off, stills stay in memory only and never reach the disk or the launch splash.
+    @ObservationIgnored private let persists: Bool
+
+    init(library: FolderLibrary = .main, persists: Bool = true) {
+        self.library = library
+        self.persists = persists
+    }
 
     private nonisolated static let directory: URL = {
         let url = URL.cachesDirectory.appending(path: "Posters", directoryHint: .isDirectory)
@@ -43,7 +51,7 @@ final class PosterCache {
         for clip in clips where images[clip.file] == nil && !loading.contains(clip.file) {
             loading.insert(clip.file)
             Task {
-                let image = await Self.poster(for: clip)
+                let image = await Self.poster(for: clip, in: library, persists: persists)
                 loading.remove(clip.file)
                 if let image, wanted.contains(clip.file) { images[clip.file] = image }
             }
@@ -56,16 +64,16 @@ final class PosterCache {
         return directory.appending(path: name + ".jpg")
     }
 
-    private static func poster(for clip: VideoClip) async -> UIImage? {
+    private static func poster(for clip: VideoClip, in library: FolderLibrary, persists: Bool) async -> UIImage? {
         let cached = fileURL(for: clip)
-        if let data = try? Data(contentsOf: cached), let image = UIImage(data: data) {
+        if persists, let data = try? Data(contentsOf: cached), let image = UIImage(data: data) {
             return image
         }
-        guard let url = try? await FolderLibrary.localURL(for: clip),
+        guard let url = try? await library.localURL(for: clip),
               let cgImage = await firstFrame(of: url)
         else { return nil }
         let image = UIImage(cgImage: cgImage)
-        try? image.jpegData(compressionQuality: 0.7)?.write(to: cached)
+        if persists { try? image.jpegData(compressionQuality: 0.7)?.write(to: cached) }
         return image
     }
 

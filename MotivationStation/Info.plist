@@ -7,5 +7,7 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Used to confirm it's you.</string>
 </dict>
 </plist>

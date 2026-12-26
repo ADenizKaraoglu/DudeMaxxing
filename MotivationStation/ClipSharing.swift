@@ -8,8 +8,12 @@ enum ClipSharing {
     }
 
     /// A shareable copy of the clip, outside the folder's security scope and downloaded from iCloud.
-    static func file(for clip: VideoClip) async throws -> URL {
-        try await copy(FolderLibrary.localURL(for: clip), named: clip.file, into: shareDirectory)
+    static func file(for clip: VideoClip, in library: FolderLibrary) async throws -> URL {
+        try await copy(library.localURL(for: clip), named: clip.file, into: shareDirectory)
+    }
+
+    static func removeCopies() {
+        try? FileManager.default.removeItem(at: shareDirectory)
     }
 
     static func present(_ url: URL) {

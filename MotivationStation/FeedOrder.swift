@@ -61,14 +61,16 @@ enum FeedOrder {
 
 /// How many times each file has been watched, used to weight the shuffle.
 enum ClipViews {
-    private static let key = "clipViewCounts"
+    static let mainKey = "clipViewCounts"
 
-    static var all: [String: Int] {
+    static var all: [String: Int] { counts(key: mainKey) }
+
+    static func counts(key: String) -> [String: Int] {
         UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:]
     }
 
-    static func record(_ file: String) {
-        var counts = all
+    static func record(_ file: String, key: String = mainKey) {
+        var counts = counts(key: key)
         counts[file, default: 0] += 1
         UserDefaults.standard.set(counts, forKey: key)
     }

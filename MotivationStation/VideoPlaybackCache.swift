@@ -12,7 +12,7 @@ final class VideoPlaybackCache {
     @ObservationIgnored private var activeClip: VideoClip?
     @ObservationIgnored private let loadItem: @MainActor (VideoClip) async throws -> AVPlayerItem
 
-    init(loadItem: @escaping @MainActor (VideoClip) async throws -> AVPlayerItem = FolderLibrary.playerItem) {
+    init(loadItem: @escaping @MainActor (VideoClip) async throws -> AVPlayerItem = FolderLibrary.main.playerItem) {
         self.loadItem = loadItem
     }
 
@@ -54,7 +54,7 @@ final class VideoPlaybackCache {
                 let item = try await loadItem(clip)
                 try Task.checkCancellation()
                 try await playback.prepare(item) { [weak self, weak playback] error in
-                    log.error("Playback failed for \(clip.file, privacy: .public): \(String(describing: error), privacy: .public)")
+                    log.error("Playback failed for \(clip.file, privacy: .private): \(String(describing: error), privacy: .public)")
                     guard let playback else { return }
                     self?.markUnavailable(clip, for: playback)
                 }
@@ -65,7 +65,7 @@ final class VideoPlaybackCache {
                 }
             } catch {
                 if !Task.isCancelled {
-                    log.error("Load failed for \(clip.file, privacy: .public): \(String(describing: error), privacy: .public)")
+                    log.error("Load failed for \(clip.file, privacy: .private): \(String(describing: error), privacy: .public)")
                     self?.markUnavailable(clip, for: playback)
                 }
             }

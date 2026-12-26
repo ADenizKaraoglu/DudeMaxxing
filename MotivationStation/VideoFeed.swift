@@ -4,9 +4,9 @@ import SwiftUI
 
 struct VideoFeed: View {
     @AppStorage("isMuted") private var isMuted = false
-    @AppStorage("lastPlayedClipID") private var lastPlayedClipID = ""
-    @State private var cache = VideoPlaybackCache()
-    @State private var posters = PosterCache()
+    @AppStorage private var lastPlayedClipID: String
+    @State private var cache: VideoPlaybackCache
+    @State private var posters: PosterCache
     @State private var scrollID: String?
     @State private var activeID: String
     @State private var isScrolling = false
@@ -18,6 +18,8 @@ struct VideoFeed: View {
     @State private var timelineDragPages: Bool?
     @State private var movingBack = false
 
+    let library: FolderLibrary
+    let viewsKey: String
     let clips: [VideoClip]
     let suspended: Bool
     let openSettings: () -> Void
@@ -26,8 +28,15 @@ struct VideoFeed: View {
 
     init(
         clips: [VideoClip], suspended: Bool, openSettings: @escaping () -> Void,
+        library: FolderLibrary = .main, viewsKey: String = ClipViews.mainKey,
+        lastPlayedKey: String = "lastPlayedClipID", savesPosters: Bool = true,
         nearEnd: @escaping () -> Void = {}, removed: @escaping (String) -> Void = { _ in }
     ) {
+        self.library = library
+        self.viewsKey = viewsKey
+        _lastPlayedClipID = AppStorage(wrappedValue: "", lastPlayedKey)
+        _cache = State(initialValue: VideoPlaybackCache(loadItem: library.playerItem))
+        _posters = State(initialValue: PosterCache(library: library, persists: savesPosters))
         self.clips = clips
         self.suspended = suspended
         self.openSettings = openSettings
@@ -86,7 +95,7 @@ struct VideoFeed: View {
         .onChange(of: currentPlayback?.player) { _, player in
             if player != nil, let clip = activeClip {
                 lastPlayedClipID = clip.file
-                ClipViews.record(clip.file)
+                ClipViews.record(clip.file, key: viewsKey)
             }
             applyPlayback()
         }
@@ -298,7 +307,7 @@ struct VideoFeed: View {
         Task {
             defer { deletingClip = nil }
             do {
-                try await FolderLibrary.trash(clip)
+                try await library.trash(clip)
             } catch {
                 return
             }
@@ -314,7 +323,7 @@ struct VideoFeed: View {
         sharingClip = clip
         Task {
             do {
-                let url = try await ClipSharing.file(for: clip)
+                let url = try await ClipSharing.file(for: clip, in: library)
                 if activeID == clip.id { ClipSharing.present(url) }
             } catch {}
             sharingClip = nil
